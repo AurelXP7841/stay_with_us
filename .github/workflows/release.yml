@@ -1,0 +1,32 @@
+name: Build EXE
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot + templates
+        run: |
+          B=https://github.com/godotengine/godot/releases/download/4.4.1-stable
+          wget -q $B/Godot_v4.4.1-stable_linux.x86_64.zip $B/Godot_v4.4.1-stable_export_templates.tpz
+          unzip -q Godot_v4.4.1-stable_linux.x86_64.zip -d /tmp/godot
+          D=$HOME/.local/share/godot/export_templates/4.4.1.stable
+          mkdir -p $D
+          unzip -qj Godot_v4.4.1-stable_export_templates.tpz -d $D
+          rm *.zip *.tpz
+      - name: Export
+        run: |
+          G=/tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          mkdir -p build
+          $G --headless --import
+          $G --headless --export-release Windows build/StayWithUs.exe
+          test -f build/StayWithUs.exe
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v1.0.${{ github.run_number }} build/StayWithUs.exe --title "Stay With Us v1.0.${{ github.run_number }}" --notes "Version Windows"
